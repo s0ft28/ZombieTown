@@ -9244,9 +9244,9 @@ MonoBehaviour:
   target: {fileID: 801725744}
   smoothSpeed: 5
   minX: -29.55
-  maxX: 19.6
+  maxX: 24
   minY: -19
-  maxY: 11
+  maxY: 16.2
 --- !u!1 &529418383
 GameObject:
   m_ObjectHideFlags: 0
