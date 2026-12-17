@@ -1,25 +1,22 @@
+using Unity.VisualScripting;
 using UnityEngine;
-using UnityEngine.UI; // NEW
+using UnityEngine.UI;
 
 public class Health : MonoBehaviour
 {
     static readonly int IsDeadHash = Animator.StringToHash("isDead");
 
     [Header("Components")]
-    [Space(7)]
     public Animator anim;
 
-    [Header("UI (optional)")]
-    [Space(7)]
+    [Header("UI")]
     public Slider healthSlider;
 
     [Header("Stats")]
-    [Space(7)]
     public float maxHealth = 100f;
     public float health;
 
     [Header("Damage Feedback")]
-    [Space(7)]
     [Tooltip("Seconds of invincibility after a hit.")]
     [SerializeField] float iFrameDuration = 0.2f;
     [Tooltip("Minimum time the hit color is shown, even if iFrameDuration is tiny or 0.")]
@@ -87,29 +84,48 @@ public class Health : MonoBehaviour
         SetColor(originalColor);
     }
 
+    void SetColor(Color color)
+    {
+        if (spriteRenderer != null) spriteRenderer.color = color;
+    }
+
     void Die()
     {
         IsDead = true;
 
+        if (TryGetComponent(out ZombieMovement zombie)) zombie.Die();
+
+        if (CompareTag("Zombie")) ScoreManager.Instance.AddScore();
+
         if (anim != null) anim.SetBool(IsDeadHash, true);
+
+        SendToBackground();
         DisableAllMyScripts();
+    }
+
+    void SendToBackground()
+    {
+        if (spriteRenderer == null) return;
+
+        if (OrderForLayer.Instance != null) OrderForLayer.Instance.Unregister(spriteRenderer);
+        spriteRenderer.sortingOrder = -30000;
     }
 
     public void DisableAllMyScripts()
     {
         foreach (MonoBehaviour script in GetComponents<MonoBehaviour>())
         {
-            if (script != this) script.enabled = false;
+            if (script == this) continue;
+            if (script is Health) return;
+
+            script.StopAllCoroutines();
+            script.enabled = false;
         }
 
-        foreach (Collider2D col in GetComponents<Collider2D>())
-        {
+        foreach (Collider2D col in GetComponentsInChildren<Collider2D>())
             col.enabled = false;
-        }
-    }
 
-    void SetColor(Color color)
-    {
-        if (spriteRenderer != null) spriteRenderer.color = color;
+        foreach (Rigidbody2D rb in GetComponents<Rigidbody2D>())
+            rb.simulated = false;
     }
 }
